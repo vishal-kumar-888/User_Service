@@ -1,40 +1,54 @@
 
-
 class AppError extends Error {
     constructor(message, statusCode, code) {
         super(message);
+
         this.statusCode = statusCode;
         this.code = code;
+        this.name = this.constructor.name;
+
         Error.captureStackTrace(this, this.constructor);
     }
 }
 
 class BadRequestError extends AppError {
-    constructor(message, code = 'Bad Request') {
-        super(message, 400, 'BAD_REQUEST');
+    constructor(message, code = 'BAD_REQUEST') {
+        super(message, 400, code);
     }
 }
 
-class UnahandledError extends AppError {
-    constructor(message = 'Unhandled Error', code = 'UNHANDLED_ERROR') {
-        super(message, 500, code);
+class ConflictError extends AppError {
+    constructor(message, code = 'CONFLICT') {
+        super(message, 409, code);
     }
 }
 
 class ForbiddenError extends AppError {
-    constructor(message = 'Forbidden', code = 'FORBIDDEN') {
+    constructor(message, code = 'FORBIDDEN') {
         super(message, 403, code);
     }
 }
 
 class NotFoundError extends AppError {
-    constructor(message = 'Not Found', code = 'NOT_FOUND') {
+    constructor(message, code = 'NOT_FOUND') {
         super(message, 404, code);
     }
 }
 
+class TooManyRequestsError extends AppError {
+    constructor(message, code = 'TOO_MANY_REQUESTS') {
+        super(message, 429, code);
+    }
+}
+
 class InternalServerError extends AppError {
-    constructor(message = 'Internal Server Error', code = 'INTERNAL_SERVER_ERROR') {
+    constructor(message, code = 'INTERNAL_SERVER_ERROR') {
+        super(message, 500, code);
+    }
+}
+
+class UnhandledError extends AppError {
+    constructor(message = 'Unhandled Error', code = 'UNHANDLED_ERROR') {
         super(message, 500, code);
     }
 }
@@ -42,6 +56,10 @@ class InternalServerError extends AppError {
 module.exports = {
     AppError,
     BadRequestError,
+    ConflictError,
+    ForbiddenError,
     NotFoundError,
-    InternalServerError
-};  
+    TooManyRequestsError,
+    InternalServerError,
+    UnhandledError
+};
