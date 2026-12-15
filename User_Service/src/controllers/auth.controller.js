@@ -1,7 +1,8 @@
 const  asynHandler  = require('../utils/asyncHandler');
-const { BadRequestError } = require('../utils/error');
+const { BadRequestError,UnhandledError, UnauthorizedError } = require('../utils/error');
 const { config } = require('../config/index');
 const authService = require('../service/auth.service');
+const {getDiverFingerprint}  = require('../utils/deviceFingerprint');
 
   const sendOTP = asynHandler(async (req, res) => {
   const { firstname, lastname, email, password, confirmPassword } = req.body;
@@ -73,4 +74,79 @@ const verifyOTP = asynHandler(async (req, res) => {
         data: user
     });
 });
-module.exports = { sendOTP, verifyOTP };
+
+// login
+
+const login = asynHandler(async (req, res) => {
+    const { email, password } = req.body || {};
+
+    if (!email || !password) {
+        throw new BadRequestError(
+            `Missing ${!email ? "email" : "password"}`
+        );
+    }
+
+    const DeviceId = getDiverFingerprint(req);
+    const { accessToken, refreshToken ,loggedUser} = await authService.loginUser(email, password, DeviceId);
+
+
+    res.cookie('refreshToken', refreshToken, {
+        httpOnly: true,
+        secure: config.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: config.REFRESH_TOKEN_EXP_SEC, // 7 days
+        path: '/'
+    })
+    res.cookie("accessToken", accessToken, {
+      httpOnly: true,
+      secure: config.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: config.ACCESS_TOKEN_EXP_SEC * 1000, // 7 days in milliseconds
+      path: '/'
+
+    }).status(200).json({
+      success: true,
+      message: 'Login successful',
+      data: {
+        accessToken,
+        refreshToken,
+        loggedUser
+      }
+    });
+});
+
+
+const rotateRefreshToken = asynHandler(async (req, res) => {
+    const refreshToken = req.cookies.refreshToken;
+   
+    if (!refreshToken) {
+        throw new UnauthorizedError('Missing refresh token or access token');
+    }
+
+    const DeviceId = getDiverFingerprint(req);
+
+    const { newAccessToken, newRefreshToken } = await authService.rotateRefreshToken(refreshToken, DeviceId);
+
+    
+    res.cookie("accessToken", newAccessToken, {
+      httpOnly: true,
+      secure: config.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: config.ACCESS_TOKEN_EXP_SEC * 1000, // 7 days in milliseconds
+      path: '/'
+    })
+    res.cookie('refreshToken', newRefreshToken, {
+        httpOnly: true,
+        secure: config.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: config.REFRESH_TOKEN_EXP_SEC * 1000, // 7 days in milliseconds
+        path: '/'
+    }).status(200).json({
+      success: true,
+      message: 'Token rotated successfully'
+    });
+}); 
+
+
+
+module.exports = { sendOTP, verifyOTP, login, rotateRefreshToken };
