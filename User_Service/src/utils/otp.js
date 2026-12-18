@@ -52,7 +52,6 @@ async function generateOTPandStoreOtp(meta) {
 }
 
 
-
 const MAX_ATTEMPTS = parseInt(config.OTP_MAX_VERIFY_ATTEMPTS, 10);
 
 async function verifyOTP(otp, otpSessionId) {
