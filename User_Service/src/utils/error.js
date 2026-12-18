@@ -52,6 +52,11 @@ class UnhandledError extends AppError {
         super(message, 500, code);
     }
 }
+class UnauthorizedError extends AppError {
+    constructor(message, code = 'UNAUTHORIZED') {
+        super(message, 401, code);
+    }
+}
 
 module.exports = {
     AppError,
@@ -61,5 +66,6 @@ module.exports = {
     NotFoundError,
     TooManyRequestsError,
     InternalServerError,
-    UnhandledError
+    UnhandledError,
+    UnauthorizedError
 };
