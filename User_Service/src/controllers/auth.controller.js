@@ -31,28 +31,6 @@ const {getDiverFingerprint}  = require('../utils/deviceFingerprint');
     });
 });
 
-// const verifyOTP = asynHandler(async (req, res) => {
-//   const { otp } = req.body;
-//   const otpSessionId = req.cookies.otpSessionId;
-
-//   console.log(otp,otpSessionId)
-
-//   if (!otp || !otpSessionId) {
-//     throw new BadRequestError('OTP and session ID are required');
-//   }
-
-//   await authService.VerifyOTP(otp, otpSessionId);
-
-//   res.clearCookie('otpSessionId', { path: '/' });
-  
-//   res.status(200).json({
-//     success: true,
-//     message: 'OTP verified successfully.'
-//   });
-// });
-
-// module.exports = { sendOTP, verifyOTP };
-
 const verifyOTP = asynHandler(async (req, res) => {
 
     const { otp } = req.body || {};
@@ -147,6 +125,34 @@ const rotateRefreshToken = asynHandler(async (req, res) => {
     });
 }); 
 
+const verifyGoogleIdToken = asynHandler(async (req, res) => {
+    const { idToken } = req.body || {};
+
+    if (!idToken) {
+        throw new BadRequestError('Missing Google ID token');
+    }
+    const deviceId = getDiverFingerprint(req);
+    const { accessToken, refreshToken, loggedUser } = await authService.verifyGoogleIdToken(idToken, deviceId);
+
+    res.cookie('accessToken', accessToken, {
+        httpOnly: true,
+        secure: config.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: config.ACCESS_TOKEN_EXP_SEC * 1000,
+        path: '/'
+    });
+    res.cookie('refreshToken', refreshToken, {
+        httpOnly: true,
+        secure: config.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: config.REFRESH_TOKEN_EXP_SEC * 1000,
+        path: '/'
+    }).status(200).json({
+        success: true,
+        message: 'Google login successful',
+        loggedUser
+    });
+});
 
 
-module.exports = { sendOTP, verifyOTP, login, rotateRefreshToken };
+module.exports = { sendOTP, verifyOTP, login, rotateRefreshToken, verifyGoogleIdToken };
